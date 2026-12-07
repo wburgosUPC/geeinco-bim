@@ -2,6 +2,13 @@ export const sum=(rows,key)=>rows.reduce((a,r)=>a+(Number(r[key])||0),0);
 export const divide=(a,b)=>a==null||!b?null:a/b;
 export const moneyRound=n=>Math.round((n+Number.EPSILON)*100)/100;
 export const unique=xs=>[...new Set(xs.filter(x=>x!=null))].sort();
+export function monthlyMaterials(data,f={}){
+ const plan=data.resources.filter(r=>r.type==='Materiales'&&(data.key!=='simon'||r.component==='II · Plan de contingencia'));
+ const costs=data.costs.filter(r=>['Gasto en Compras (OC/OP/OS)','Costo de Materiales de Almacén'].includes(r.Concepto));
+ const months=unique([...plan.map(r=>r.month),...costs.map(r=>r.Fecha.slice(0,7))]);
+ const last=data.costCutoff||unique(costs.map(r=>r.Fecha.slice(0,7))).at(-1);
+ return months.map(month=>{const c=costs.filter(r=>r.Fecha.slice(0,7)===month);const purchases=c.filter(r=>r.Concepto==='Gasto en Compras (OC/OP/OS)');const warehouse=c.filter(r=>r.Concepto==='Costo de Materiales de Almacén');const planned=sum(plan.filter(r=>r.month===month),'cost'),bought=purchases.length?sum(purchases,'Base'):null;return {month,planned,bought,warehouse:warehouse.length?sum(warehouse,'Base'):null,difference:bought==null?null:bought-planned,planAccum:sum(plan.filter(r=>r.month<=month),'cost'),buyAccum:month<=last?sum(costs.filter(r=>r.Fecha.slice(0,7)<=month&&r.Concepto==='Gasto en Compras (OC/OP/OS)'),'Base'):null};}).filter(r=>!f.month?.length||f.month.includes(r.month));
+}
 export function match(row,f,keys=['month','component','category','specialty','resource','unit']){return keys.every(k=>!f[k]?.length||f[k].includes(row[k]));}
 export function laborData(data,f={}){
  const plan=data.resources.filter(r=>r.type==='Mano de Obra'&&match(r,f));
