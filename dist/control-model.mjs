@@ -7,9 +7,17 @@ export function monthlyMaterials(data,f={}){
  const costs=data.costs.filter(r=>['Gasto en Compras (OC/OP/OS)','Costo de Materiales de Almacén'].includes(r.Concepto));
  const months=unique([...plan.map(r=>r.month),...costs.map(r=>r.Fecha.slice(0,7))]);
  const last=data.costCutoff||unique(costs.map(r=>r.Fecha.slice(0,7))).at(-1);
- return months.map(month=>{const c=costs.filter(r=>r.Fecha.slice(0,7)===month);const purchases=c.filter(r=>r.Concepto==='Gasto en Compras (OC/OP/OS)');const warehouse=c.filter(r=>r.Concepto==='Costo de Materiales de Almacén');const planned=sum(plan.filter(r=>r.month===month),'cost'),bought=purchases.length?sum(purchases,'Base'):null;return {month,planned,bought,warehouse:warehouse.length?sum(warehouse,'Base'):null,difference:bought==null?null:bought-planned,planAccum:sum(plan.filter(r=>r.month<=month),'cost'),buyAccum:month<=last?sum(costs.filter(r=>r.Fecha.slice(0,7)<=month&&r.Concepto==='Gasto en Compras (OC/OP/OS)'),'Base'):null};}).filter(r=>!f.month?.length||f.month.includes(r.month));
+ return months.map(month=>{const c=costs.filter(r=>r.Fecha.slice(0,7)===month);const purchases=c.filter(r=>r.Concepto==='Gasto en Compras (OC/OP/OS)');const warehouse=c.filter(r=>r.Concepto==='Costo de Materiales de Almacén');const planned=sum(plan.filter(r=>r.month===month),'cost'),purchased=purchases.length?sum(purchases,'Base'):null,bought=c.length?sum(c,'Base'):null;return {month,planned,bought,purchased,warehouse:warehouse.length?sum(warehouse,'Base'):null,difference:bought==null?null:bought-planned,planAccum:sum(plan.filter(r=>r.month<=month),'cost'),buyAccum:month<=last?sum(costs.filter(r=>r.Fecha.slice(0,7)<=month),'Base'):null};}).filter(r=>!f.month?.length||f.month.includes(r.month));
 }
 export function match(row,f,keys=['month','component','category','specialty','resource','unit']){return keys.every(k=>!f[k]?.length||f[k].includes(row[k]));}
+export function monthlyEquipment(data,f={}){
+ const plan=data.resources.filter(r=>r.type==='Equipos'&&(data.key!=='simon'||r.component==='II · Plan de contingencia'));
+ const costs=data.costs.filter(r=>r.Area==='EQUIPOS Y MAQUINARIA'),last=data.costCutoff||unique(costs.map(r=>r.Fecha.slice(0,7))).at(-1);
+ return unique([...plan.map(r=>r.month),...costs.map(r=>r.Fecha.slice(0,7))]).map(month=>{
+  const c=costs.filter(r=>r.Fecha.slice(0,7)===month),planned=sum(plan.filter(r=>r.month===month),'cost'),bought=c.length?sum(c,'Base'):null;
+  return {month,planned,bought,purchased:c.length?sum(c.filter(r=>r.Concepto==='Compras de Equipos'),'Base'):null,fuel:c.length?sum(c.filter(r=>r.Concepto==='Combustible'),'Base'):null,other:c.length?sum(c.filter(r=>!['Compras de Equipos','Combustible'].includes(r.Concepto)),'Base'):null,difference:bought==null?null:bought-planned,planAccum:sum(plan.filter(r=>r.month<=month),'cost'),buyAccum:month<=last?sum(costs.filter(r=>r.Fecha.slice(0,7)<=month),'Base'):null};
+ }).filter(r=>!f.month?.length||f.month.includes(r.month));
+}
 export function laborData(data,f={}){
  const plan=data.resources.filter(r=>r.type==='Mano de Obra'&&match(r,f));
  const real=data.labor.filter(r=>match(r,f,['month','component','category']));
