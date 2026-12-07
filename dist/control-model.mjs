@@ -34,8 +34,8 @@ export function forecast(data,f={},cut=data.cutoff){
  const scope=data.key==='simon'?'Plan de contingencia':'Total de obra';
  const scoped=data.key==='simon'?{...f,component:[component]}:f;
  const fin=finance(data,scoped,cut);
- const records=data.costs.filter(r=>r.Tipo==='Operativo'&&r.Fecha.slice(0,7)<=cut);
- const lastCost=data.costCutoff||unique(data.costs.filter(r=>r.Tipo==='Operativo').map(r=>r.Fecha.slice(0,7))).at(-1);
+ const records=data.costs.filter(r=>(data.acIncludesIndirect||r.Tipo==='Operativo')&&r.Fecha.slice(0,7)<=cut);
+ const lastCost=data.costCutoff||unique(data.costs.filter(r=>(data.acIncludesIndirect||r.Tipo==='Operativo')).map(r=>r.Fecha.slice(0,7))).at(-1);
  const ac=comparable&&cut<=data.cutoff&&cut<=lastCost&&records.length?sum(records,'Base'):null;
  const bac=comparable?fin.bac:null,ev=comparable?fin.ev:null;
  const cpi=ac>0&&ev>0?ev/ac:null;
