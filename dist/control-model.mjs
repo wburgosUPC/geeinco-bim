@@ -30,7 +30,7 @@ export function finance(data,f,cut){
 
 export function forecast(data,f={},cut=data.cutoff){
  const component='II · Plan de contingencia';
- const comparable=!f.specialty?.length && (data.key==='simon' ? (!f.component?.length || f.component.length===1&&f.component[0]===component) : !f.component?.length);
+ const comparable=!f.specialty?.length && (data.key==='simon' ? (!f.component?.length || f.component.length===1&&f.component[0]===component) : data.key==='cachicadan' ? (!f.component?.length || f.component.length===1&&f.component[0]==='Pavimentación Cachicadán') : !f.component?.length);
  const scope=data.key==='simon'?'Plan de contingencia':'Total de obra';
  const scoped=data.key==='simon'?{...f,component:[component]}:f;
  const fin=finance(data,scoped,cut);
