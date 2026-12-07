@@ -3,16 +3,16 @@ export const divide=(a,b)=>a==null||!b?null:a/b;
 export const moneyRound=n=>Math.round((n+Number.EPSILON)*100)/100;
 export const unique=xs=>[...new Set(xs.filter(x=>x!=null))].sort();
 export function monthlyMaterials(data,f={}){
- const plan=data.resources.filter(r=>r.type==='Materiales'&&(data.key!=='simon'||r.component==='II · Plan de contingencia'));
- const costs=data.costs.filter(r=>['Gasto en Compras (OC/OP/OS)','Costo de Materiales de Almacén'].includes(r.Concepto));
+ const plan=data.resources.filter(r=>r.type==='Materiales'&&(data.key!=='simon'||data.costsByComponent||r.component==='II · Plan de contingencia')&&match(r,f,['component']));
+ const costs=data.costs.filter(r=>(!data.costsByComponent||match({component:r.Componente},f,['component']))&&['Gasto en Compras (OC/OP/OS)','Costo de Materiales de Almacén'].includes(r.Concepto));
  const months=unique([...plan.map(r=>r.month),...costs.map(r=>r.Fecha.slice(0,7))]);
  const last=data.costCutoff||unique(costs.map(r=>r.Fecha.slice(0,7))).at(-1);
  return months.map(month=>{const c=costs.filter(r=>r.Fecha.slice(0,7)===month);const purchases=c.filter(r=>r.Concepto==='Gasto en Compras (OC/OP/OS)');const warehouse=c.filter(r=>r.Concepto==='Costo de Materiales de Almacén');const planned=sum(plan.filter(r=>r.month===month),'cost'),purchased=purchases.length?sum(purchases,'Base'):null,bought=c.length?sum(c,'Base'):null;return {month,planned,bought,purchased,warehouse:warehouse.length?sum(warehouse,'Base'):null,difference:bought==null?null:bought-planned,planAccum:sum(plan.filter(r=>r.month<=month),'cost'),buyAccum:month<=last?sum(costs.filter(r=>r.Fecha.slice(0,7)<=month),'Base'):null};}).filter(r=>!f.month?.length||f.month.includes(r.month));
 }
 export function match(row,f,keys=['month','component','category','specialty','resource','unit']){return keys.every(k=>!f[k]?.length||f[k].includes(row[k]));}
 export function monthlyEquipment(data,f={}){
- const plan=data.resources.filter(r=>r.type==='Equipos'&&(data.key!=='simon'||r.component==='II · Plan de contingencia'));
- const costs=data.costs.filter(r=>r.Area==='EQUIPOS Y MAQUINARIA'),last=data.costCutoff||unique(costs.map(r=>r.Fecha.slice(0,7))).at(-1);
+ const plan=data.resources.filter(r=>r.type==='Equipos'&&(data.key!=='simon'||data.costsByComponent||r.component==='II · Plan de contingencia')&&match(r,f,['component']));
+ const costs=data.costs.filter(r=>r.Area==='EQUIPOS Y MAQUINARIA'&&(!data.costsByComponent||match({component:r.Componente},f,['component']))),last=data.costCutoff||unique(costs.map(r=>r.Fecha.slice(0,7))).at(-1);
  return unique([...plan.map(r=>r.month),...costs.map(r=>r.Fecha.slice(0,7))]).map(month=>{
   const c=costs.filter(r=>r.Fecha.slice(0,7)===month),planned=sum(plan.filter(r=>r.month===month),'cost'),bought=c.length?sum(c,'Base'):null;
   return {month,planned,bought,purchased:c.length?sum(c.filter(r=>r.Concepto==='Compras de Equipos'),'Base'):null,fuel:c.length?sum(c.filter(r=>r.Concepto==='Combustible'),'Base'):null,other:c.length?sum(c.filter(r=>!['Compras de Equipos','Combustible'].includes(r.Concepto)),'Base'):null,difference:bought==null?null:bought-planned,planAccum:sum(plan.filter(r=>r.month<=month),'cost'),buyAccum:month<=last?sum(costs.filter(r=>r.Fecha.slice(0,7)<=month),'Base'):null};
@@ -45,11 +45,11 @@ export function finance(data,f,cut){
 
 export function forecast(data,f={},cut=data.cutoff){
  const component='II · Plan de contingencia';
- const comparable=!f.specialty?.length && (data.key==='simon' ? (!f.component?.length || f.component.length===1&&f.component[0]===component) : data.key==='cachicadan' ? (!f.component?.length || f.component.length===1&&f.component[0]==='Pavimentación Cachicadán') : !f.component?.length);
- const scope=data.key==='simon'?'Plan de contingencia':'Total de obra';
- const scoped=data.key==='simon'?{...f,component:[component]}:f;
+ const comparable=!f.specialty?.length && (data.costsByComponent ? true : data.key==='simon' ? (!f.component?.length || f.component.length===1&&f.component[0]===component) : data.key==='cachicadan' ? (!f.component?.length || f.component.length===1&&f.component[0]==='Pavimentación Cachicadán') : !f.component?.length);
+ const scope=data.costsByComponent?(f.component?.length?f.component.join(' + '):'Total de obra'):data.key==='simon'?'Plan de contingencia':'Total de obra';
+ const scoped=data.key==='simon'&&!data.costsByComponent?{...f,component:[component]}:f;
  const fin=finance(data,scoped,cut);
- const records=data.costs.filter(r=>(data.acIncludesIndirect||r.Tipo==='Operativo')&&r.Fecha.slice(0,7)<=cut);
+ const records=data.costs.filter(r=>(!data.costsByComponent||match({component:r.Componente},f,['component']))&&(data.acIncludesIndirect||r.Tipo==='Operativo')&&r.Fecha.slice(0,7)<=cut);
  const lastCost=data.costCutoff||unique(data.costs.filter(r=>(data.acIncludesIndirect||r.Tipo==='Operativo')).map(r=>r.Fecha.slice(0,7))).at(-1);
  const ac=comparable&&cut<=data.cutoff&&cut<=lastCost&&records.length?sum(records,'Base'):null;
  const bac=comparable?fin.bac:null,ev=comparable?fin.ev:null;
