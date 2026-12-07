@@ -7,7 +7,7 @@ exports.createControl=function(root=dataPath('control-panel')){
   const route=new URL(req.url,'http://localhost').pathname;
   if(!route.startsWith('/control-data/'))return false;
   const json=(status,value)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(value));return true;};
-  const m=/^\/control-data\/(simon|virgen)\.json$/.exec(route);
+  const m=/^\/control-data\/(simon|virgen|cachicadan)\.json$/.exec(route);
   if(!m)return json(404,{error:'No encontrado'});
   const key=m[1],file=path.join(root,key+'.json');
   if(['GET','HEAD'].includes(req.method)){
@@ -21,7 +21,7 @@ exports.createControl=function(root=dataPath('control-panel')){
   try{
    let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>25*1024*1024)return json(413,{error:'Máximo 25 MB'});chunks.push(chunk);}
    const bytes=Buffer.concat(chunks);let value;try{value=JSON.parse(bytes);}catch{return json(400,{error:'JSON inválido'});}
-   const expected={simon:'f2aeb8e7-b8f7-4b03-be93-d7198c4f35b2',virgen:'a41ecd24-5a8d-4f44-bc3a-53c1416ab5bb'};
+   const expected={cachicadan:'4683a64d-d432-422b-a174-d17e61bbff6b',simon:'f2aeb8e7-b8f7-4b03-be93-d7198c4f35b2',virgen:'a41ecd24-5a8d-4f44-bc3a-53c1416ab5bb'};
    if(value.version!==1||value.key!==key||value.project!==expected[key]||!/^20\d{2}-(0[1-9]|1[0-2])$/.test(value.cutoff)||!['parts','budget','resources','labor','closures','schedule','costs','subcontracts','progress'].every(k=>Array.isArray(value[k])))return json(400,{error:'Paquete de panel no válido'});
    await fs.mkdir(root,{recursive:true});
    try{await fs.copyFile(file,file+'.previous');}catch(e){if(e.code!=='ENOENT')throw e;}

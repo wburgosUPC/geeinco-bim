@@ -2,7 +2,7 @@ const {publicOrigin,dataPath}=require('./cloud-config.cjs');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const scrypt=require('node:util').promisify(crypto.scrypt);
 exports.createAuth=function(dataDir=dataPath('cuenta')){
- const viewersFile=path.join(dataDir,'lectores.json'),allowedProjects=['f2aeb8e7-b8f7-4b03-be93-d7198c4f35b2','a41ecd24-5a8d-4f44-bc3a-53c1416ab5bb'];
+ const viewersFile=path.join(dataDir,'lectores.json'),allowedProjects=['4683a64d-d432-422b-a174-d17e61bbff6b','f2aeb8e7-b8f7-4b03-be93-d7198c4f35b2','a41ecd24-5a8d-4f44-bc3a-53c1416ab5bb'];
  function viewers(){try{const list=JSON.parse(fs.readFileSync(viewersFile,'utf8'));if(!Array.isArray(list)||list.some(a=>a.role!=='viewer'||typeof a.username!=='string'||!/^[a-f0-9]{32}$/.test(a.salt)||!/^[a-f0-9]{128}$/.test(a.hash)||!Array.isArray(a.projects)||a.projects.some(p=>!allowedProjects.includes(p))))throw Error('Invalid accounts');return list;}catch(e){if(e.code==='ENOENT')return [];throw e;}}
  const file=path.join(dataDir,'usuario.json'),sessions=new Map();let failures=0,blocked=0,busy=false;
  function account(){try{const a=JSON.parse(fs.readFileSync(file,'utf8'));if(a.version!==1||typeof a.username!=='string'||!/^[a-f0-9]{32}$/.test(a.salt)||!/^[a-f0-9]{128}$/.test(a.hash))throw Error();return a;}catch(e){if(e.code==='ENOENT')return null;throw e;}}
@@ -67,7 +67,8 @@ exports.createAuth=function(dataDir=dataPath('cuenta')){
       const match=route.match(/^\/api\/(?:projects|planning)\/([^/]+)(?:\/.*)?$/);
       if(route!=='/api/projects'&&(!match||!principal.projects.includes(match[1])))return json(403,{error:'Acceso no autorizado.'});
      }
-     if(route.startsWith('/control-data/')&&!['/control-data/simon.json','/control-data/virgen.json'].includes(route))return json(403,{error:'Acceso no autorizado.'});
+     if(route==='/control-data/cachicadan.json'&&!principal.projects.includes('4683a64d-d432-422b-a174-d17e61bbff6b'))return json(403,{error:'Acceso no autorizado a Cachicadán.'});
+      if(route.startsWith('/control-data/')&&!['/control-data/simon.json','/control-data/virgen.json','/control-data/cachicadan.json'].includes(route))return json(403,{error:'Acceso no autorizado.'});
     }
     return false;
    }
