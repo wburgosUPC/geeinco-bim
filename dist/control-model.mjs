@@ -2,6 +2,23 @@ export const sum=(rows,key)=>rows.reduce((a,r)=>a+(Number(r[key])||0),0);
 export const divide=(a,b)=>a==null||!b?null:a/b;
 export const moneyRound=n=>Math.round((n+Number.EPSILON)*100)/100;
 export const unique=xs=>[...new Set(xs.filter(x=>x!=null))].sort();
+export function plannedValuation(data,f={},month=data.cutoff){
+ if(data.key==='cachicadan'&&data.scheduleControl?.length&&!f.specialty?.length){
+  const rows=data.scheduleControl.filter(r=>r.Fecha.slice(0,7)===month);
+  return rows.length?moneyRound(sum(rows,'PlanConIGV')):null;
+ }
+ const parts=selectedParts(data,f),groups=unique(parts.map(r=>r.Componente));let found=false,total=0;
+ for(const component of groups){
+  const codes=new Set(parts.filter(r=>r.Componente===component).map(r=>r.Codigo));
+  const rows=data.schedule.filter(r=>codes.has(r.Codigo)&&r.Fecha.slice(0,7)===month);
+  if(!rows.length)continue;found=true;
+  const budget=data.budget.filter(r=>r.Componente===component&&match({specialty:r.Especialidad},f,['specialty']));
+  const direct=sum(budget,'Directo'),plan=sum(rows,'PlanMes');
+  const sub=plan+moneyRound(plan*(divide(sum(budget,'GG'),direct)||0))+moneyRound(plan*(divide(sum(budget,'Utilidad'),direct)||0));
+  total+=sub+moneyRound(sub*.18);
+ }
+ return found?moneyRound(total):null;
+}
 export function monthlyMaterials(data,f={}){
  const plan=data.resources.filter(r=>r.type==='Materiales'&&(data.key!=='simon'||data.costsByComponent||r.component==='II · Plan de contingencia')&&match(r,f,['component']));
  const costs=data.costs.filter(r=>(!data.costsByComponent||match({component:r.Componente},f,['component']))&&['Gasto en Compras (OC/OP/OS)','Costo de Materiales de Almacén'].includes(r.Concepto));
