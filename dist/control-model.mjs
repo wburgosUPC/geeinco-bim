@@ -18,7 +18,7 @@ export function finance(data,f,cut){
  const budget=data.budget.filter(r=>match({component:r.Componente,specialty:r.Especialidad},f,['component','specialty']));
  const closures=data.closures.filter(r=>codes.has(r.code)&&r.month===cut);
  const plan=data.schedule.filter(r=>codes.has(r.Codigo)&&r.Fecha.slice(0,7)<=cut);
- const ev=closures.length?sum(closures,'accum'):null,pv=plan.length?sum(plan,'PlanMes'):null;
+ const ev=closures.length?sum(closures,'accum'):null,pv=data.key==='cachicadan'&&data.scheduleControl?.length&&!f.specialty?.length?sum(data.scheduleControl.filter(r=>r.Fecha.slice(0,7)<=cut),'PlanMes'):(plan.length?sum(plan,'PlanMes'):null);
  const groups=unique(parts.map(r=>r.Componente));let gross=0,periodGross=0;
  for(const c of groups){const cc=new Set(parts.filter(r=>r.Componente===c).map(r=>r.Codigo));const b=budget.filter(r=>r.Componente===c);const close=closures.filter(r=>cc.has(r.code));const direct=sum(b,'Directo');const gg=divide(sum(b,'GG'),direct)||0,util=divide(sum(b,'Utilidad'),direct)||0;
   const convert=x=>{const sub=x+moneyRound(x*gg)+moneyRound(x*util);return sub+moneyRound(sub*.18)};
